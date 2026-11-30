@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>42 Байгалийн Ухаан (Supabase)</title>
-  <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <style>
@@ -132,6 +131,18 @@ textarea {
   color: #fff;
 }
 
+.btn-danger {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.btn-danger:hover {
+  background: #ef4444;
+  color: #fff;
+  border-color: #ef4444;
+}
+
 .btn-outline {
   background: transparent;
   border: 1px solid var(--border);
@@ -140,38 +151,6 @@ textarea {
 
 .btn-outline:hover {
   background: #f8fafc;
-}
-
-.demo-box {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-
-.demo-box small {
-  color: var(--muted);
-  display: block;
-  margin-bottom: 8px;
-}
-
-.demo-btns {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.demo-btn {
-  padding: 8px;
-  font-size: 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: #f8fafc;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.demo-btn:hover {
-  background: #e2e8f0;
 }
 
 /* App Layout */
@@ -417,11 +396,6 @@ th {
   color: #b45309;
 }
 
-.tag-unread {
-  background: #fee2e2;
-  color: #b91c1c;
-}
-
 .error-msg {
   color: var(--danger);
   font-size: 13px;
@@ -430,19 +404,6 @@ th {
 
 .hidden {
   display: none !important;
-}
-
-@media (max-width: 768px) {
-  .sidebar {
-    position: static;
-    width: 100%;
-  }
-  .main-content {
-    margin-left: 0;
-  }
-  .app-shell.active {
-    flex-direction: column;
-  }
 }
 
 /* ===== BIO MONGOL STYLE REFRESH ===== */
@@ -737,10 +698,8 @@ th { background: #f4f8f6; color: #4e5e70; }
   .user-pill { font-size: 12px; }
   .card { padding: 13px; }
   .btn { max-width: 100%; }
-  .demo-btns { grid-template-columns: 1fr; }
   .radio-row { flex-wrap: wrap; gap: 10px; }
 }
-
 
 /* Online assignment submission and teacher review */
 .submission-panel { margin-top:14px; padding:15px; border:1px solid #d8eee4; border-radius:14px; background:#f4fbf7; display:grid; gap:9px; }
@@ -751,7 +710,7 @@ th { background: #f4f8f6; color: #4e5e70; }
 .teacher-feedback { padding:9px 11px; border-radius:9px; background:#e8f7ef; }
 .grade-form { margin-top:12px; }
 .grade-form .form-group { margin-bottom:10px; }
-
+.item-header-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 </style>
 <body>
 
@@ -909,9 +868,19 @@ th { background: #f4f8f6; color: #4e5e70; }
       };
     }
 
+    async function deleteStorageFileByUrl(fileUrl) {
+      if (!fileUrl) return;
+      const marker = `/storage/v1/object/public/${STORAGE_BUCKET}/`;
+      const idx = fileUrl.indexOf(marker);
+      if (idx === -1) return;
+      const filePath = decodeURIComponent(fileUrl.slice(idx + marker.length));
+      if (!filePath) return;
+      await sbClient.storage.from(STORAGE_BUCKET).remove([filePath]);
+    }
+
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const u = document.getElementById("loginUsername").value.trim();
+      const u = document.getElementById("loginUsername").value.trim().toLowerCase();
       const p = document.getElementById("loginPassword").value.trim();
       await performLogin(u, p);
     });
@@ -927,7 +896,9 @@ th { background: #f4f8f6; color: #4e5e70; }
         return;
       }
 
-      const user = db.users.find((x) => x.username === username && x.password === password);
+      const user = db.users.find(
+        (x) => x.username.toLowerCase() === username && x.password === password
+      );
       if (!user) {
         errEl.textContent = "Нэвтрэх нэр эсвэл нууц үг буруу байна.";
         return;
@@ -1147,7 +1118,7 @@ th { background: #f4f8f6; color: #4e5e70; }
                 <input type="text" id="regFullName" required placeholder="Жишээ: С. Дорж" />
               </div>
               <div class="form-group">
-                <label>Нэвтрэх нэр</label>
+                <label>Нэвтрэх нэр (Давхцахгүй)</label>
                 <input type="text" id="regUsername" required placeholder="Жишээ: dorj_t" />
               </div>
               <div class="form-group">
@@ -1204,13 +1175,18 @@ th { background: #f4f8f6; color: #4e5e70; }
       e.preventDefault();
       const type = document.getElementById("regRoleType").value;
       const fullName = document.getElementById("regFullName").value.trim();
-      const username = document.getElementById("regUsername").value.trim();
+      const username = document.getElementById("regUsername").value.trim().toLowerCase();
       const password = document.getElementById("regPassword").value.trim();
+
+      if (!username || /\s/.test(username)) {
+        alert("Нэвтрэх нэр хоосон зайгүй байх ёстой.");
+        return;
+      }
 
       try {
         await loadData();
-        if (db.users.some((u) => u.username === username)) {
-          alert("Энэ нэвтрэх нэр аль хэдийн бүртгэгдсэн байна.");
+        if (db.users.some((u) => u.username.toLowerCase() === username)) {
+          alert(`"${username}" нэвтрэх нэр аль хэдийн бүртгэгдсэн байна. Өөр нэр сонгоно уу.`);
           return;
         }
 
@@ -1222,7 +1198,14 @@ th { background: #f4f8f6; color: #4e5e70; }
           role: type,
           full_name: fullName
         });
-        if (userErr) throw userErr;
+
+        if (userErr) {
+          if (userErr.code === "23505" || (userErr.message && userErr.message.toLowerCase().includes("unique"))) {
+            alert(`"${username}" нэвтрэх нэр аль хэдийн бүртгэгдсэн байна. Өөр нэр сонгоно уу.`);
+            return;
+          }
+          throw userErr;
+        }
 
         if (type === "TEACHER") {
           const subject = document.getElementById("regSubject").value.trim() || "Хичээл оруулаагүй";
@@ -1243,22 +1226,48 @@ th { background: #f4f8f6; color: #4e5e70; }
             experience_years: experienceYears,
             degree
           });
-          if (tErr) throw tErr;
+          if (tErr) {
+            await sbClient.from("users").delete().eq("id", newId);
+            throw tErr;
+          }
         } else {
           const className = document.getElementById("regStudentClass").value.trim() || "Ангигүй";
           const { error: sErr } = await sbClient.from("students").insert({
             user_id: newId,
             class_name: className
           });
-          if (sErr) throw sErr;
+          if (sErr) {
+            await sbClient.from("users").delete().eq("id", newId);
+            throw sErr;
+          }
         }
 
         await loadData();
-        alert(`${fullName} амжилттай бүртгэгдлээ!`);
+        alert(`${fullName} (${username}) амжилттай бүртгэгдлээ!`);
         document.getElementById("adminCreateForm").reset();
         toggleAdminFormFields();
       } catch (err) {
         alert("Бүртгэхэд алдаа гарлаа: " + err.message);
+      }
+    }
+
+    async function deleteRegisteredUser(userId, fullName) {
+      if (userId === currentUser.id) {
+        alert("Та өөрийн админ бүртгэлийг устгах боломжгүй.");
+        return;
+      }
+      if (!confirm(`"${fullName}" хэрэглэгчийн бүртгэлийг устгах уу? Холбогдох бүх мэдээлэл устана.`)) {
+        return;
+      }
+
+      try {
+        const { error } = await sbClient.from("users").delete().eq("id", userId);
+        if (error) throw error;
+        await loadData();
+        renderShell();
+        alert("Бүртгэл амжилттай устгагдлаа.");
+      } catch (err) {
+        alert("Устгахад алдаа гарлаа: " + err.message);
       }
     }
 
@@ -1268,12 +1277,16 @@ th { background: #f4f8f6; color: #4e5e70; }
           const u = db.users.find((x) => x.id === t.userId) || {};
           return `
             <tr>
-              <td><strong>${t.subject}</strong></td>
-              <td>${u.fullName || ""}</td>
-              <td>${t.homeroomClass}</td>
-              <td>${t.teachingClasses.join(", ") || "-"}</td>
+              <td><strong>${escapeHtml(t.subject)}</strong></td>
+              <td>${escapeHtml(u.fullName || "")}</td>
+              <td>${escapeHtml(u.username || "")}</td>
+              <td>${escapeHtml(t.homeroomClass)}</td>
+              <td>${escapeHtml(t.teachingClasses.join(", ") || "-")}</td>
               <td>${t.experienceYears} жил</td>
-              <td>${t.degree}</td>
+              <td>${escapeHtml(t.degree)}</td>
+              <td>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteRegisteredUser(${t.userId}, '${escapeAttr(u.fullName || "Багш")}')">Устгах</button>
+              </td>
             </tr>
           `;
         })
@@ -1287,13 +1300,15 @@ th { background: #f4f8f6; color: #4e5e70; }
               <tr>
                 <th>Хичээл</th>
                 <th>Багшийн нэр</th>
+                <th>Нэвтрэх нэр</th>
                 <th>Даасан анги</th>
                 <th>Ордог ангиуд</th>
                 <th>Ажилласан жил</th>
                 <th>Зэрэг</th>
+                <th>Үйлдэл</th>
               </tr>
             </thead>
-            <tbody>${rows || "<tr><td colspan='6'>Мэдээлэл алга</td></tr>"}</tbody>
+            <tbody>${rows || "<tr><td colspan='8'>Мэдээлэл алга</td></tr>"}</tbody>
           </table>
         </div>
       `;
@@ -1306,9 +1321,12 @@ th { background: #f4f8f6; color: #4e5e70; }
           const u = db.users.find((x) => x.id === s.userId) || {};
           return `
             <tr>
-              <td><strong>${s.className}</strong></td>
-              <td>${u.fullName || ""}</td>
-              <td>${u.username || ""}</td>
+              <td><strong>${escapeHtml(s.className)}</strong></td>
+              <td>${escapeHtml(u.fullName || "")}</td>
+              <td>${escapeHtml(u.username || "")}</td>
+              <td>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteRegisteredUser(${s.userId}, '${escapeAttr(u.fullName || "Сурагч")}')">Устгах</button>
+              </td>
             </tr>
           `;
         })
@@ -1323,9 +1341,10 @@ th { background: #f4f8f6; color: #4e5e70; }
                 <th>Анги</th>
                 <th>Сурагчийн нэр</th>
                 <th>Нэвтрэх нэр</th>
+                <th>Үйлдэл</th>
               </tr>
             </thead>
-            <tbody>${rows || "<tr><td colspan='3'>Мэдээлэл алга</td></tr>"}</tbody>
+            <tbody>${rows || "<tr><td colspan='4'>Мэдээлэл алга</td></tr>"}</tbody>
           </table>
         </div>
       `;
@@ -1347,16 +1366,16 @@ th { background: #f4f8f6; color: #4e5e70; }
 
       container.innerHTML = `
         <div class="card">
-          <h3>${className} ангийн сурагчид (${classStudents.length})</h3>
+          <h3>${escapeHtml(className)} ангийн сурагчид (${classStudents.length})</h3>
           ${
             classStudents.length
-              ? `<ul style="padding-left:20px;">${classStudents.map((n) => `<li>${n}</li>`).join("")}</ul>`
+              ? `<ul style="padding-left:20px;">${classStudents.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>`
               : "<p style='color:var(--muted)'>Энэ ангид сурагч бүртгэгдээгүй байна.</p>"
           }
         </div>
 
         <div class="card">
-          <h3>${className} ангид үүсгэсэн хөтөлбөр, даалгавар, материалууд</h3>
+          <h3>${escapeHtml(className)} ангид үүсгэсэн хөтөлбөр, даалгавар, материалууд</h3>
           ${
             classItems.length
               ? classItems.map(renderItemCard).join("")
@@ -1382,7 +1401,7 @@ th { background: #f4f8f6; color: #4e5e70; }
               <div class="form-group">
                 <label>Анги сонгох</label>
                 <select id="taskClass" required>
-                  ${classes.map((c) => `<option value="${c}">${c}</option>`).join("")}
+                  ${classes.map((c) => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join("")}
                 </select>
               </div>
               <div class="form-group">
@@ -1501,11 +1520,40 @@ th { background: #f4f8f6; color: #4e5e70; }
       }
     }
 
+    async function deleteTeacherItem(itemId) {
+      const item = db.items.find((i) => i.id === itemId && i.teacherId === currentUser.id);
+      if (!item) return;
+
+      if (!confirm(`"${item.title}" бүртгэлийг устгах уу?`)) {
+        return;
+      }
+
+      try {
+        if (item.attachedFileUrl) {
+          await deleteStorageFileByUrl(item.attachedFileUrl);
+        }
+
+        const { error } = await sbClient
+          .from("items")
+          .delete()
+          .eq("id", itemId)
+          .eq("teacher_id", currentUser.id);
+
+        if (error) throw error;
+
+        await loadData();
+        renderShell();
+        alert("Амжилттай устгагдлаа.");
+      } catch (err) {
+        alert("Устгахад алдаа гарлаа: " + err.message);
+      }
+    }
+
     function renderTeacherReport(container, teacher) {
       const myItems = db.items.filter((i) => i.teacherId === currentUser.id);
       container.innerHTML = `
         <div class="card">
-          <h3>Хугацаат ажлын тайлан (${currentUser.fullName} — ${teacher ? teacher.subject : ""})</h3>
+          <h3>Хугацаат ажлын тайлан (${escapeHtml(currentUser.fullName)} — ${escapeHtml(teacher ? teacher.subject : "")})</h3>
           <p style="color:var(--muted); font-size:13px; margin-bottom:14px;">Нийт бүртгэсэн хөтөлбөр, даалгавар, материал: <strong>${myItems.length}</strong></p>
           <button class="btn btn-success btn-sm" style="margin-bottom:16px;" onclick="exportReport()">Тайлан татах (JSON)</button>
           ${myItems.length ? myItems.map(renderItemCard).join("") : "<p style='color:var(--muted)'>Тайланд орох бүртгэл алга.</p>"}
@@ -1518,11 +1566,10 @@ th { background: #f4f8f6; color: #4e5e70; }
 
     function renderTeacherSubmission(sub) {
       const item = db.items.find(i => i.id === sub.itemId);
-      const student = db.students.find(st => st.userId === sub.studentId);
       const user = db.users.find(u => u.id === sub.studentId);
       return `<div class="task-item" style="margin:12px 0">
-        <strong>${item?.title || "Даалгавар"}</strong>
-        <div class="task-meta"><span>Сурагч: <b>${user?.fullName || user?.username || sub.studentId}</b></span><span>Илгээсэн: ${sub.createdAt || ""}</span><span>Төлөв: <b>${sub.status === "GRADED" ? "Үнэлэгдсэн" : "Шалгаж байгаа"}</b></span></div>
+        <strong>${escapeHtml(item?.title || "Даалгавар")}</strong>
+        <div class="task-meta"><span>Сурагч: <b>${escapeHtml(user?.fullName || user?.username || sub.studentId)}</b></span><span>Илгээсэн: ${escapeHtml(sub.createdAt || "")}</span><span>Төлөв: <b>${sub.status === "GRADED" ? "Үнэлэгдсэн" : "Шалгаж байгаа"}</b></span></div>
         ${sub.answerText ? `<p style="margin:8px 0">${escapeHtml(sub.answerText)}</p>` : ""}
         ${sub.fileUrl ? `<p><a href="${sub.fileUrl}" target="_blank" rel="noopener">📎 ${escapeHtml(sub.fileName || "Илгээсэн файл")}</a></p>` : ""}
         <form onsubmit="gradeSubmission(event, ${sub.id})" class="grade-form">
@@ -1555,6 +1602,7 @@ th { background: #f4f8f6; color: #4e5e70; }
       URL.revokeObjectURL(url);
     }
 
+    /* ---------------- STUDENT VIEWS ---------------- */
     function renderStudentSubjectView(container, student, subject) {
       if (!student) {
         container.innerHTML = `<div class="card"><p>Сурагчийн профайл бүртгэгдээгүй байна.</p></div>`;
@@ -1565,21 +1613,29 @@ th { background: #f4f8f6; color: #4e5e70; }
       );
       container.innerHTML = `
         <div class="card">
-          <h3>${subject ? `${subject} хичээлийн материалууд` : "Бүх хичээлийн материал ба даалгавар"}</h3>
+          <h3>${subject ? `${escapeHtml(subject)} хичээлийн материалууд` : "Бүх хичээлийн материал ба даалгавар"}</h3>
           ${items.length ? items.map(renderItemCard).join("") : "<p style='color:var(--muted)'>Одоогоор оруулсан материал эсвэл даалгавар алга.</p>"}
         </div>
       `;
     }
 
     function renderStudentSubmissionBox(item) {
+      if (currentUser.role !== "STUDENT") return "";
+
       const sub = db.submissions.find(x => x.itemId === item.id && x.studentId === currentUser.id);
-      if (sub) return `<div class="submission-panel">
-        <strong>Миний илгээсэн даалгавар</strong>
-        <p>Төлөв: <b>${sub.status === "GRADED" ? "Үнэлэгдсэн" : "Багш шалгаж байна"}</b>${sub.score !== null && sub.score !== undefined ? ` · Оноо: <b>${sub.score}/100</b>` : ""}</p>
-        ${sub.answerText ? `<p>${escapeHtml(sub.answerText)}</p>` : ""}
-        ${sub.fileUrl ? `<a href="${sub.fileUrl}" target="_blank" rel="noopener">📎 ${escapeHtml(sub.fileName || "Миний файл")}</a>` : ""}
-        ${sub.feedback ? `<p class="teacher-feedback">Багшийн тайлбар: ${escapeHtml(sub.feedback)}</p>` : ""}
-      </div>`;
+      if (sub) {
+        return `<div class="submission-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong>Миний илгээсэн даалгавар</strong>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteStudentSubmission(${sub.id})">Илгээсэн даалгавар устгах</button>
+          </div>
+          <p>Төлөв: <b>${sub.status === "GRADED" ? "Үнэлэгдсэн" : "Багш шалгаж байна"}</b>${sub.score !== null && sub.score !== undefined ? ` · Оноо: <b>${sub.score}/100</b>` : ""}</p>
+          ${sub.answerText ? `<p>${escapeHtml(sub.answerText)}</p>` : ""}
+          ${sub.fileUrl ? `<a href="${sub.fileUrl}" target="_blank" rel="noopener">📎 ${escapeHtml(sub.fileName || "Миний файл")}</a>` : ""}
+          ${sub.feedback ? `<p class="teacher-feedback">Багшийн тайлбар: ${escapeHtml(sub.feedback)}</p>` : ""}
+        </div>`;
+      }
+
       return `<form class="submission-panel" onsubmit="submitStudentWork(event, ${item.id})">
         <strong>Даалгавраа илгээх</strong>
         <label for="answer_${item.id}">Хариулт / тайлбар</label>
@@ -1588,6 +1644,35 @@ th { background: #f4f8f6; color: #4e5e70; }
         <input id="workfile_${item.id}" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.zip">
         <button class="btn btn-primary btn-sm" type="submit">Даалгавар илгээх</button>
       </form>`;
+    }
+
+    async function deleteStudentSubmission(subId) {
+      const sub = db.submissions.find((x) => x.id === subId && x.studentId === currentUser.id);
+      if (!sub) return;
+
+      if (!confirm("Та өөрийн илгээсэн энэ даалгаврыг устгах уу? Устгасны дараа дахин илгээх боломжтой.")) {
+        return;
+      }
+
+      try {
+        if (sub.fileUrl) {
+          await deleteStorageFileByUrl(sub.fileUrl);
+        }
+
+        const { error } = await sbClient
+          .from("submissions")
+          .delete()
+          .eq("id", subId)
+          .eq("student_id", currentUser.id);
+
+        if (error) throw error;
+
+        await loadData();
+        renderShell();
+        alert("Илгээсэн даалгавар устгагдлаа.");
+      } catch (err) {
+        alert("Устгахад алдаа гарлаа: " + err.message);
+      }
     }
 
     async function submitStudentWork(e, itemId) {
@@ -1619,28 +1704,31 @@ th { background: #f4f8f6; color: #4e5e70; }
       const fileInfo = item.attachedFileName
         ? `<div><strong>Файл:</strong> ${
             item.attachedFileUrl
-              ? `<a href="${item.attachedFileUrl}" target="_blank" rel="noopener noreferrer">${item.attachedFileName}</a>`
-              : item.attachedFileName
-          } (${item.attachedFileSize || ""})</div>`
+              ? `<a href="${item.attachedFileUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.attachedFileName)}</a>`
+              : escapeHtml(item.attachedFileName)
+          } (${escapeHtml(item.attachedFileSize || "")})</div>`
         : "";
+
+      const canDeleteItem = currentUser && currentUser.role === "TEACHER" && item.teacherId === currentUser.id;
 
       return `
         <div class="task-item">
-          <div style="display:flex; justify-content:space-between; gap:10px; align-items:center;">
-            <strong>${item.title}</strong>
-            <div>
-              <span class="tag">${catMap[item.category] || item.category}</span>
+          <div style="display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap;">
+            <strong>${escapeHtml(item.title)}</strong>
+            <div class="item-header-actions">
+              <span class="tag">${catMap[item.category] || escapeHtml(item.category)}</span>
               ${methodTag}
+              ${canDeleteItem ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteTeacherItem(${item.id})">Устгах</button>` : ""}
             </div>
           </div>
-          ${item.description ? `<p style="margin-top:8px; font-size:14px;">${item.description}</p>` : ""}
+          ${item.description ? `<p style="margin-top:8px; font-size:14px;">${escapeHtml(item.description)}</p>` : ""}
           ${fileInfo}
           ${item.category === "HOMEWORK" && item.checkMethod === "ONLINE" ? renderStudentSubmissionBox(item) : ""}
           <div class="task-meta">
-            <span>Анги: <strong>${item.targetClass}</strong></span>
-            <span>Хичээл: <strong>${item.subject}</strong></span>
-            <span>Үүсгэсэн: ${item.createdAt}</span>
-            <span>Дуусах: <strong>${item.dueDate}</strong></span>
+            <span>Анги: <strong>${escapeHtml(item.targetClass)}</strong></span>
+            <span>Хичээл: <strong>${escapeHtml(item.subject)}</strong></span>
+            <span>Үүсгэсэн: ${escapeHtml(item.createdAt)}</span>
+            <span>Дуусах: <strong>${escapeHtml(item.dueDate)}</strong></span>
           </div>
         </div>
       `;
