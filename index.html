@@ -741,6 +741,17 @@ th { background: #f4f8f6; color: #4e5e70; }
   .radio-row { flex-wrap: wrap; gap: 10px; }
 }
 
+
+/* Online assignment submission and teacher review */
+.submission-panel { margin-top:14px; padding:15px; border:1px solid #d8eee4; border-radius:14px; background:#f4fbf7; display:grid; gap:9px; }
+.submission-panel strong { color:#087d5c; }
+.submission-panel label { margin:3px 0 -5px; }
+.submission-panel textarea, .submission-panel input[type=file] { width:100%; }
+.submission-panel p { margin:0; color:#536276; font-size:13px; }
+.teacher-feedback { padding:9px 11px; border-radius:9px; background:#e8f7ef; }
+.grade-form { margin-top:12px; }
+.grade-form .form-group { margin-bottom:10px; }
+
 </style>
 <body>
 
@@ -801,23 +812,26 @@ th { background: #f4f8f6; color: #4e5e70; }
       users: [],
       teachers: [],
       students: [],
-      items: []
+      items: [],
+      submissions: []
     };
     let currentUser = null;
     let currentNav = null;
 
     async function loadData() {
-      const [usersRes, teachersRes, studentsRes, itemsRes] = await Promise.all([
+      const [usersRes, teachersRes, studentsRes, itemsRes, submissionsRes] = await Promise.all([
         sbClient.from("users").select("*"),
         sbClient.from("teachers").select("*"),
         sbClient.from("students").select("*"),
-        sbClient.from("items").select("*").order("id", { ascending: false })
+        sbClient.from("items").select("*").order("id", { ascending: false }),
+        sbClient.from("submissions").select("*").order("created_at", { ascending: false })
       ]);
 
       if (usersRes.error) throw usersRes.error;
       if (teachersRes.error) throw teachersRes.error;
       if (studentsRes.error) throw studentsRes.error;
       if (itemsRes.error) throw itemsRes.error;
+      if (submissionsRes.error) throw submissionsRes.error;
 
       db = {
         users: (usersRes.data || []).map((u) => ({
@@ -838,6 +852,18 @@ th { background: #f4f8f6; color: #4e5e70; }
         students: (studentsRes.data || []).map((s) => ({
           userId: Number(s.user_id),
           className: s.class_name
+        })),
+        submissions: (submissionsRes.data || []).map((x) => ({
+          id: Number(x.id),
+          itemId: Number(x.item_id),
+          studentId: Number(x.student_id),
+          answerText: x.answer_text || "",
+          fileName: x.file_name || "",
+          fileUrl: x.file_url || "",
+          status: x.status || "SUBMITTED",
+          score: x.score,
+          feedback: x.feedback || "",
+          createdAt: x.created_at
         })),
         items: (itemsRes.data || []).map((i) => ({
           id: Number(i.id),
@@ -1483,8 +1509,39 @@ th { background: #f4f8f6; color: #4e5e70; }
           <p style="color:var(--muted); font-size:13px; margin-bottom:14px;">Нийт бүртгэсэн хөтөлбөр, даалгавар, материал: <strong>${myItems.length}</strong></p>
           <button class="btn btn-success btn-sm" style="margin-bottom:16px;" onclick="exportReport()">Тайлан татах (JSON)</button>
           ${myItems.length ? myItems.map(renderItemCard).join("") : "<p style='color:var(--muted)'>Тайланд орох бүртгэл алга.</p>"}
+          <hr style="margin:22px 0;border:0;border-top:1px solid var(--border)">
+          <h3>Сурагчдаас ирсэн даалгавар</h3>
+          ${db.submissions.filter(x => myItems.some(i => i.id === x.itemId)).map(renderTeacherSubmission).join("") || "<p style='color:var(--muted)'>Одоогоор сурагчдаас даалгавар ирээгүй байна.</p>"}
         </div>
       `;
+    }
+
+    function renderTeacherSubmission(sub) {
+      const item = db.items.find(i => i.id === sub.itemId);
+      const student = db.students.find(st => st.userId === sub.studentId);
+      const user = db.users.find(u => u.id === sub.studentId);
+      return `<div class="task-item" style="margin:12px 0">
+        <strong>${item?.title || "Даалгавар"}</strong>
+        <div class="task-meta"><span>Сурагч: <b>${user?.fullName || user?.username || sub.studentId}</b></span><span>Илгээсэн: ${sub.createdAt || ""}</span><span>Төлөв: <b>${sub.status === "GRADED" ? "Үнэлэгдсэн" : "Шалгаж байгаа"}</b></span></div>
+        ${sub.answerText ? `<p style="margin:8px 0">${escapeHtml(sub.answerText)}</p>` : ""}
+        ${sub.fileUrl ? `<p><a href="${sub.fileUrl}" target="_blank" rel="noopener">📎 ${escapeHtml(sub.fileName || "Илгээсэн файл")}</a></p>` : ""}
+        <form onsubmit="gradeSubmission(event, ${sub.id})" class="grade-form">
+          <div class="grid-2"><div class="form-group"><label>Оноо</label><input type="number" min="0" max="100" id="score_${sub.id}" value="${sub.score ?? ""}" placeholder="0–100" required></div><div class="form-group"><label>Багшийн тайлбар</label><input type="text" id="feedback_${sub.id}" value="${escapeAttr(sub.feedback)}" placeholder="Зөвлөгөө, засвар"></div></div>
+          <button class="btn btn-primary btn-sm" type="submit">Үнэлгээ хадгалах</button>
+        </form>
+      </div>`;
+    }
+
+    function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+    function escapeAttr(value) { return escapeHtml(value); }
+
+    async function gradeSubmission(e, id) {
+      e.preventDefault();
+      const score = Number(document.getElementById(`score_${id}`).value);
+      const feedback = document.getElementById(`feedback_${id}`).value.trim();
+      const { error } = await sbClient.from("submissions").update({ score, feedback, status: "GRADED" }).eq("id", id);
+      if (error) return alert("Үнэлгээ хадгалахад алдаа: " + error.message);
+      await loadData(); renderShell(); alert("Үнэлгээ хадгалагдлаа.");
     }
 
     function exportReport() {
@@ -1512,6 +1569,42 @@ th { background: #f4f8f6; color: #4e5e70; }
           ${items.length ? items.map(renderItemCard).join("") : "<p style='color:var(--muted)'>Одоогоор оруулсан материал эсвэл даалгавар алга.</p>"}
         </div>
       `;
+    }
+
+    function renderStudentSubmissionBox(item) {
+      const sub = db.submissions.find(x => x.itemId === item.id && x.studentId === currentUser.id);
+      if (sub) return `<div class="submission-panel">
+        <strong>Миний илгээсэн даалгавар</strong>
+        <p>Төлөв: <b>${sub.status === "GRADED" ? "Үнэлэгдсэн" : "Багш шалгаж байна"}</b>${sub.score !== null && sub.score !== undefined ? ` · Оноо: <b>${sub.score}/100</b>` : ""}</p>
+        ${sub.answerText ? `<p>${escapeHtml(sub.answerText)}</p>` : ""}
+        ${sub.fileUrl ? `<a href="${sub.fileUrl}" target="_blank" rel="noopener">📎 ${escapeHtml(sub.fileName || "Миний файл")}</a>` : ""}
+        ${sub.feedback ? `<p class="teacher-feedback">Багшийн тайлбар: ${escapeHtml(sub.feedback)}</p>` : ""}
+      </div>`;
+      return `<form class="submission-panel" onsubmit="submitStudentWork(event, ${item.id})">
+        <strong>Даалгавраа илгээх</strong>
+        <label for="answer_${item.id}">Хариулт / тайлбар</label>
+        <textarea id="answer_${item.id}" rows="3" placeholder="Хариултаа энд бичнэ үү..."></textarea>
+        <label for="workfile_${item.id}">Файл хавсаргах (PDF, Word, зураг)</label>
+        <input id="workfile_${item.id}" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.zip">
+        <button class="btn btn-primary btn-sm" type="submit">Даалгавар илгээх</button>
+      </form>`;
+    }
+
+    async function submitStudentWork(e, itemId) {
+      e.preventDefault();
+      const answerText = document.getElementById(`answer_${itemId}`).value.trim();
+      const fileObj = document.getElementById(`workfile_${itemId}`).files[0] || null;
+      if (!answerText && !fileObj) return alert("Хариултаа бичих эсвэл файл хавсаргана уу.");
+      try {
+        const uploaded = await uploadAttachmentFile(fileObj);
+        const { error } = await sbClient.from("submissions").insert({
+          id: Date.now(), item_id: itemId, student_id: currentUser.id,
+          answer_text: answerText, file_name: uploaded.fileName, file_url: uploaded.fileUrl,
+          status: "SUBMITTED", created_at: new Date().toISOString()
+        });
+        if (error) throw error;
+        await loadData(); renderShell(); alert("Даалгавар амжилттай илгээгдлээ.");
+      } catch (err) { alert("Илгээхэд алдаа гарлаа: " + err.message); }
     }
 
     function renderItemCard(item) {
@@ -1542,6 +1635,7 @@ th { background: #f4f8f6; color: #4e5e70; }
           </div>
           ${item.description ? `<p style="margin-top:8px; font-size:14px;">${item.description}</p>` : ""}
           ${fileInfo}
+          ${item.category === "HOMEWORK" && item.checkMethod === "ONLINE" ? renderStudentSubmissionBox(item) : ""}
           <div class="task-meta">
             <span>Анги: <strong>${item.targetClass}</strong></span>
             <span>Хичээл: <strong>${item.subject}</strong></span>
