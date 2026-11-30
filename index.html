@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>42 Байгалийн Ухаан (Supabase)</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="login-wrapper">
+    <div class="login-card">
+      <h1>Нэвтрэх</h1>
+      <p class="sub">Сургуулийн бүртгэл ба сургалтын систем (Supabase Database)</p>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginUsername">Нэвтрэх нэр</label>
+          <input type="text" id="loginUsername" required placeholder="Нэвтрэх нэр" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Нууц үг</label>
+          <input type="password" id="loginPassword" required placeholder="Нууц үг" />
+        </div>
+        <button type="submit" class="btn btn-primary">Нэвтрэх</button>
+        <div id="loginError" class="error-msg"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="appShell" class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        Сургуулийн Систем
+        <span id="sidebarRoleLabel">Эрх</span>
+      </div>
+
+      <div id="sidebarMenuContainer"></div>
+
+      <div class="sidebar-footer">
+        <button type="button" class="btn btn-outline btn-sm" style="width:100%; color:#fff; border-color:rgba(255,255,255,0.2);" onclick="logout()">Гарах</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="topbar">
+        <h2 id="pageTitle">Хянах самбар</h2>
+        <div class="user-pill" id="userInfoPill">Хэрэглэгч</div>
+      </div>
+
+      <div id="viewContainer"></div>
+    </main>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://YOUR_PROJECT_ID.supabase.co";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const STORAGE_BUCKET = "school-files";
+
+    const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let db = {
+      users: [],
+      teachers: [],
+      students: [],
+      items: []
+    };
+    let currentUser = null;
+    let currentNav = null;
+
+    async function loadData() {
+      const [usersRes, teachersRes, studentsRes, itemsRes] = await Promise.all([
+        sbClient.from("users").select("*"),
+        sbClient.from("teachers").select("*"),
+        sbClient.from("students").select("*"),
+        sbClient.from("items").select("*").order("id", { ascending: false })
+      ]);
+
+      if (usersRes.error) throw usersRes.error;
+      if (teachersRes.error) throw teachersRes.error;
+      if (studentsRes.error) throw studentsRes.error;
+      if (itemsRes.error) throw itemsRes.error;
+
+      db = {
+        users: (usersRes.data || []).map((u) => ({
+          id: Number(u.id),
+          username: u.username,
+          password: u.password,
+          role: u.role,
+          fullName: u.full_name
+        })),
+        teachers: (teachersRes.data || []).map((t) => ({
+          userId: Number(t.user_id),
+          subject: t.subject,
+          homeroomClass: t.homeroom_class,
+          teachingClasses: t.teaching_classes || [],
+          experienceYears: t.experience_years ?? 0,
+          degree: t.degree
+        })),
+        students: (studentsRes.data || []).map((s) => ({
+          userId: Number(s.user_id),
+          className: s.class_name
+        })),
+        items: (itemsRes.data || []).map((i) => ({
+          id: Number(i.id),
+          teacherId: Number(i.teacher_id),
+          subject: i.subject,
+          targetClass: i.target_class,
+          category: i.category,
+          title: i.title,
+          description: i.description || "",
+          checkMethod: i.check_method || "IN_PERSON",
+          attachedFileName: i.attached_file_name || "",
+          attachedFileSize: i.attached_file_size || "",
+          attachedFileUrl: i.attached_file_url || "",
+          createdAt: i.created_at,
+          dueDate: i.due_date,
+          readByStudentIds: (i.read_by_student_ids || []).map(Number)
+        }))
+      };
+
+      return db;
+    }
+
+    async function uploadAttachmentFile(fileObj) {
+      if (!fileObj) return { fileName: "", fileSize: "", fileUrl: "" };
+
+      const cleanName = fileObj.name.replace(/[^\w.\-()]/g, "_");
+      const filePath = `${currentUser.id}/${Date.now()}_${cleanName}`;
+
+      const { error: uploadError } = await sbClient.storage
+        .from(STORAGE_BUCKET)
+        .upload(filePath, fileObj, { upsert: false });
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = sbClient.storage
+        .from(STORAGE_BUCKET)
+        .getPublicUrl(filePath);
+
+      return {
+        fileName: fileObj.name,
+        fileSize: `${Math.max(1, Math.round(fileObj.size / 1024))} KB`,
+        fileUrl: urlData?.publicUrl || ""
+      };
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const u = document.getElementById("loginUsername").value.trim();
+      const p = document.getElementById("loginPassword").value.trim();
+      await performLogin(u, p);
+    });
+
+    async function performLogin(username, password) {
+      const errEl = document.getElementById("loginError");
+      errEl.textContent = "";
+
+      try {
+        await loadData();
+      } catch (err) {
+        errEl.textContent = "Database-тэй холбогдоход алдаа гарлаа: " + err.message;
+        return;
+      }
+
+      const user = db.users.find((x) => x.username === username && x.password === password);
+      if (!user) {
+        errEl.textContent = "Нэвтрэх нэр эсвэл нууц үг буруу байна.";
+        return;
+      }
+
+      currentUser = user;
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.add("active");
+
+      const roleMap = { ADMIN: "Админ", TEACHER: "Багш", STUDENT: "Сурагч" };
+      document.getElementById("sidebarRoleLabel").textContent = `Эрх: ${roleMap[user.role]}`;
+      document.getElementById("userInfoPill").textContent = `${user.fullName} (${roleMap[user.role]})`;
+
+      if (user.role === "ADMIN") {
+        currentNav = "admin_dashboard";
+      } else if (user.role === "TEACHER") {
+        const t = getTeacherProfile(user.id);
+        currentNav = t && t.teachingClasses.length ? `class_${t.teachingClasses[0]}` : "teacher_create";
+      } else {
+        currentNav = "student_all";
+      }
+
+      renderShell();
+    }
+
+    function logout() {
+      currentUser = null;
+      currentNav = null;
+      document.getElementById("appShell").classList.remove("active");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("loginForm").reset();
+    }
+
+    function getTeacherProfile(userId) {
+      return db.teachers.find((t) => t.userId === userId);
+    }
+
+    function getStudentProfile(userId) {
+      return db.students.find((s) => s.userId === userId);
+    }
+
+    function renderShell() {
+      renderSidebar();
+      renderView();
+    }
+
+    function renderSidebar() {
+      const menuEl = document.getElementById("sidebarMenuContainer");
+      let html = "";
+
+      if (currentUser.role === "ADMIN") {
+        html = `
+          <div class="nav-section">Удирдлага</div>
+          <ul class="nav-list">
+            <li class="nav-item ${currentNav === "admin_dashboard" ? "active" : ""}" onclick="setNav('admin_dashboard')">Хянах самбар</li>
+            <li class="nav-item ${currentNav === "admin_register" ? "active" : ""}" onclick="setNav('admin_register')">Бүртгэл үүсгэх</li>
+            <li class="nav-item ${currentNav === "admin_teachers" ? "active" : ""}" onclick="setNav('admin_teachers')">Багш нар (Хичээлээр)</li>
+            <li class="nav-item ${currentNav === "admin_students" ? "active" : ""}" onclick="setNav('admin_students')">Сурагчид (Ангиар)</li>
+          </ul>
+        `;
+      } else if (currentUser.role === "TEACHER") {
+        const t = getTeacherProfile(currentUser.id);
+        const classes = t ? t.teachingClasses : [];
+        html += `<div class="nav-section">Хичээл ордог ангиуд</div><ul class="nav-list">`;
+        classes.forEach((cls) => {
+          const key = `class_${cls}`;
+          html += `<li class="nav-item ${currentNav === key ? "active" : ""}" onclick="setNav('${key}')">${cls} анги</li>`;
+        });
+        html += `</ul>`;
+        html += `
+          <div class="nav-section">Ажлын бүртгэл</div>
+          <ul class="nav-list">
+            <li class="nav-item ${currentNav === "teacher_create" ? "active" : ""}" onclick="setNav('teacher_create')">Хөтөлбөр / Даалгавар</li>
+            <li class="nav-item ${currentNav === "teacher_files" ? "active" : ""}" onclick="setNav('teacher_files')">Унших файл (PDF/Word)</li>
+            <li class="nav-item ${currentNav === "teacher_report" ? "active" : ""}" onclick="setNav('teacher_report')">Хугацаат тайлан</li>
+          </ul>
+        `;
+      } else if (currentUser.role === "STUDENT") {
+        const st = getStudentProfile(currentUser.id);
+        const classItems = db.items.filter((i) => i.targetClass === st.className);
+        const subjects = [...new Set(classItems.map((i) => i.subject))];
+
+        html += `<div class="nav-section">Миний хичээлүүд (${st.className})</div><ul class="nav-list">`;
+        subjects.forEach((subj) => {
+          const unreadCount = classItems.filter(
+            (i) => i.subject === subj && !i.readByStudentIds.includes(currentUser.id)
+          ).length;
+          const key = `subj_${encodeURIComponent(subj)}`;
+          html += `
+            <li class="nav-item ${currentNav === key ? "active" : ""}" onclick="setNav('${key}')">
+              <span>${subj}</span>
+              ${unreadCount > 0 ? `<span class="badge-count">${unreadCount}</span>` : ""}
+            </li>
+          `;
+        });
+        html += `</ul>`;
+      }
+
+      menuEl.innerHTML = html;
+    }
+
+    async function setNav(navKey) {
+      currentNav = navKey;
+
+      try {
+        await loadData();
+        if (currentUser && currentUser.role === "STUDENT" && navKey.startsWith("subj_")) {
+          const subj = decodeURIComponent(navKey.replace("subj_", ""));
+          const st = getStudentProfile(currentUser.id);
+          if (st) {
+            const targets = db.items.filter(
+              (item) =>
+                item.targetClass === st.className &&
+                item.subject === subj &&
+                !item.readByStudentIds.includes(currentUser.id)
+            );
+
+            for (const item of targets) {
+              const updatedIds = [...new Set([...item.readByStudentIds, currentUser.id])];
+              await sbClient
+                .from("items")
+                .update({ read_by_student_ids: updatedIds })
+                .eq("id", item.id);
+              item.readByStudentIds = updatedIds;
+            }
+          }
+        }
+      } catch (err) {
+        alert("Мэдээлэл шинэчлэхэд алдаа гарлаа: " + err.message);
+      }
+
+      renderShell();
+    }
+
+    function renderView() {
+      const container = document.getElementById("viewContainer");
+      const titleEl = document.getElementById("pageTitle");
+
+      if (currentUser.role === "ADMIN") {
+        if (currentNav === "admin_dashboard") {
+          titleEl.textContent = "Админы хянах самбар";
+          renderAdminDashboard(container);
+        } else if (currentNav === "admin_register") {
+          titleEl.textContent = "Шинэ бүртгэл үүсгэх";
+          renderAdminRegister(container);
+        } else if (currentNav === "admin_teachers") {
+          titleEl.textContent = "Багш нарын хуваарилалт (Хичээлээр)";
+          renderAdminTeachers(container);
+        } else if (currentNav === "admin_students") {
+          titleEl.textContent = "Сурагчдын хуваарилалт (Ангиар)";
+          renderAdminStudents(container);
+        }
+      } else if (currentUser.role === "TEACHER") {
+        const t = getTeacherProfile(currentUser.id);
+        if (currentNav && currentNav.startsWith("class_")) {
+          const cls = currentNav.replace("class_", "");
+          titleEl.textContent = `${cls} анги — Сурагчид & Бүртгэл`;
+          renderTeacherClassView(container, t, cls);
+        } else if (currentNav === "teacher_create") {
+          titleEl.textContent = "Хөтөлбөр болон Даалгавар үүсгэх";
+          renderTeacherCreateForm(container, t, "HOMEWORK");
+        } else if (currentNav === "teacher_files") {
+          titleEl.textContent = "Унших файл үүсгэх (PDF / Word)";
+          renderTeacherCreateForm(container, t, "MATERIAL");
+        } else if (currentNav === "teacher_report") {
+          titleEl.textContent = "Хугацаат мэдээ, тайлан";
+          renderTeacherReport(container, t);
+        }
+      } else if (currentUser.role === "STUDENT") {
+        const st = getStudentProfile(currentUser.id);
+        const subj = currentNav && currentNav.startsWith("subj_")
+          ? decodeURIComponent(currentNav.replace("subj_", ""))
+          : null;
+        titleEl.textContent = subj ? `${subj} хичээл (${st.className})` : `Миний хичээлүүд (${st.className})`;
+        renderStudentSubjectView(container, st, subj);
+      }
+    }
+
+    /* ---------------- ADMIN VIEWS ---------------- */
+    function renderAdminDashboard(container) {
+      const teacherCount = db.teachers.length;
+      const studentCount = db.students.length;
+      container.innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div>Нийт бүртгэлтэй багш</div>
+            <div class="num">${teacherCount}</div>
+          </div>
+          <div class="stat-card">
+            <div>Нийт бүртгэлтэй сурагч</div>
+            <div class="num">${studentCount}</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Түргэн үйлдэл</h3>
+          <button class="btn btn-primary btn-sm" onclick="setNav('admin_register')">+ Багш эсвэл Сурагч бүртгэх</button>
+        </div>
+      `;
+    }
+
+    function renderAdminRegister(container) {
+      container.innerHTML = `
+        <div class="card">
+          <h3>Бүртгэлийн төрөл сонгох</h3>
+          <div class="form-group">
+            <label for="regRoleType">Хэрэглэгчийн төрөл</label>
+            <select id="regRoleType" onchange="toggleAdminFormFields()">
+              <option value="TEACHER">Багш бүртгэх</option>
+              <option value="STUDENT">Сурагч бүртгэх</option>
+            </select>
+          </div>
+
+          <form id="adminCreateForm" onsubmit="handleAdminCreate(event)">
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Овог нэр</label>
+                <input type="text" id="regFullName" required placeholder="Жишээ: С. Дорж" />
+              </div>
+              <div class="form-group">
+                <label>Нэвтрэх нэр</label>
+                <input type="text" id="regUsername" required placeholder="Жишээ: dorj_t" />
+              </div>
+              <div class="form-group">
+                <label>Нууц үг</label>
+                <input type="password" id="regPassword" required placeholder="Нууц үг" />
+              </div>
+            </div>
+
+            <div id="teacherFields">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>Ямар хичээл ордог</label>
+                  <input type="text" id="regSubject" placeholder="Жишээ: Математик, Физик" />
+                </div>
+                <div class="form-group">
+                  <label>Даасан анги (хоосон бол "Ангигүй")</label>
+                  <input type="text" id="regHomeroom" placeholder="Жишээ: 10А эсвэл хоосон" />
+                </div>
+                <div class="form-group">
+                  <label>Ямар ямар ангид орох (таслалаар тусгаарлана)</label>
+                  <input type="text" id="regTeachingClasses" placeholder="Жишээ: 10А, 10Б, 11А" />
+                </div>
+                <div class="form-group">
+                  <label>Ажилласан жил</label>
+                  <input type="number" id="regExpYears" min="0" placeholder="Жишээ: 5" />
+                </div>
+                <div class="form-group">
+                  <label>Зэрэг</label>
+                  <input type="text" id="regDegree" placeholder="Жишээ: Заах аргач, Тэргүүлэх, Зэрэггүй" />
+                </div>
+              </div>
+            </div>
+
+            <div id="studentFields" class="hidden">
+              <div class="form-group">
+                <label>Анги</label>
+                <input type="text" id="regStudentClass" placeholder="Жишээ: 10А" />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-success btn-sm">Бүртгэл хадгалах</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function toggleAdminFormFields() {
+      const type = document.getElementById("regRoleType").value;
+      document.getElementById("teacherFields").classList.toggle("hidden", type !== "TEACHER");
+      document.getElementById("studentFields").classList.toggle("hidden", type !== "STUDENT");
+    }
+
+    async function handleAdminCreate(e) {
+      e.preventDefault();
+      const type = document.getElementById("regRoleType").value;
+      const fullName = document.getElementById("regFullName").value.trim();
+      const username = document.getElementById("regUsername").value.trim();
+      const password = document.getElementById("regPassword").value.trim();
+
+      try {
+        await loadData();
+        if (db.users.some((u) => u.username === username)) {
+          alert("Энэ нэвтрэх нэр аль хэдийн бүртгэгдсэн байна.");
+          return;
+        }
+
+        const newId = Date.now();
+        const { error: userErr } = await sbClient.from("users").insert({
+          id: newId,
+          username,
+          password,
+          role: type,
+          full_name: fullName
+        });
+        if (userErr) throw userErr;
+
+        if (type === "TEACHER") {
+          const subject = document.getElementById("regSubject").value.trim() || "Хичээл оруулаагүй";
+          const homeroomRaw = document.getElementById("regHomeroom").value.trim();
+          const homeroomClass = homeroomRaw || "Ангигүй";
+          const teachingClasses = (document.getElementById("regTeachingClasses").value || "")
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          const experienceYears = Number(document.getElementById("regExpYears").value || 0);
+          const degree = document.getElementById("regDegree").value.trim() || "Зэрэггүй";
+
+          const { error: tErr } = await sbClient.from("teachers").insert({
+            user_id: newId,
+            subject,
+            homeroom_class: homeroomClass,
+            teaching_classes: teachingClasses,
+            experience_years: experienceYears,
+            degree
+          });
+          if (tErr) throw tErr;
+        } else {
+          const className = document.getElementById("regStudentClass").value.trim() || "Ангигүй";
+          const { error: sErr } = await sbClient.from("students").insert({
+            user_id: newId,
+            class_name: className
+          });
+          if (sErr) throw sErr;
+        }
+
+        await loadData();
+        alert(`${fullName} амжилттай бүртгэгдлээ!`);
+        document.getElementById("adminCreateForm").reset();
+        toggleAdminFormFields();
+      } catch (err) {
+        alert("Бүртгэхэд алдаа гарлаа: " + err.message);
+      }
+    }
+
+    function renderAdminTeachers(container) {
+      const rows = db.teachers
+        .map((t) => {
+          const u = db.users.find((x) => x.id === t.userId) || {};
+          return `
+            <tr>
+              <td><strong>${t.subject}</strong></td>
+              <td>${u.fullName || ""}</td>
+              <td>${t.homeroomClass}</td>
+              <td>${t.teachingClasses.join(", ") || "-"}</td>
+              <td>${t.experienceYears} жил</td>
+              <td>${t.degree}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      container.innerHTML = `
+        <div class="card">
+          <h3>Багш нар (Заадаг хичээлээр хуваарилсан хүснэгт)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Хичээл</th>
+                <th>Багшийн нэр</th>
+                <th>Даасан анги</th>
+                <th>Ордог ангиуд</th>
+                <th>Ажилласан жил</th>
+                <th>Зэрэг</th>
+              </tr>
+            </thead>
+            <tbody>${rows || "<tr><td colspan='6'>Мэдээлэл алга</td></tr>"}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderAdminStudents(container) {
+      const sorted = [...db.students].sort((a, b) => a.className.localeCompare(b.className));
+      const rows = sorted
+        .map((s) => {
+          const u = db.users.find((x) => x.id === s.userId) || {};
+          return `
+            <tr>
+              <td><strong>${s.className}</strong></td>
+              <td>${u.fullName || ""}</td>
+              <td>${u.username || ""}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      container.innerHTML = `
+        <div class="card">
+          <h3>Сурагчид (Ангиар хуваарилсан хүснэгт)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Анги</th>
+                <th>Сурагчийн нэр</th>
+                <th>Нэвтрэх нэр</th>
+              </tr>
+            </thead>
+            <tbody>${rows || "<tr><td colspan='3'>Мэдээлэл алга</td></tr>"}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    /* ---------------- TEACHER VIEWS ---------------- */
+    function renderTeacherClassView(container, teacher, className) {
+      const classStudents = db.students
+        .filter((s) => s.className === className)
+        .map((s) => {
+          const u = db.users.find((x) => x.id === s.userId);
+          return u ? u.fullName : "";
+        })
+        .filter(Boolean);
+
+      const classItems = db.items.filter(
+        (i) => i.teacherId === currentUser.id && i.targetClass === className
+      );
+
+      container.innerHTML = `
+        <div class="card">
+          <h3>${className} ангийн сурагчид (${classStudents.length})</h3>
+          ${
+            classStudents.length
+              ? `<ul style="padding-left:20px;">${classStudents.map((n) => `<li>${n}</li>`).join("")}</ul>`
+              : "<p style='color:var(--muted)'>Энэ ангид сурагч бүртгэгдээгүй байна.</p>"
+          }
+        </div>
+
+        <div class="card">
+          <h3>${className} ангид үүсгэсэн хөтөлбөр, даалгавар, материалууд</h3>
+          ${
+            classItems.length
+              ? classItems.map(renderItemCard).join("")
+              : "<p style='color:var(--muted)'>Одоогоор бүртгэл алга.</p>"
+          }
+        </div>
+      `;
+    }
+
+    function renderTeacherCreateForm(container, teacher, defaultCategory) {
+      const classes = teacher ? teacher.teachingClasses : [];
+      const isMaterialOnly = defaultCategory === "MATERIAL";
+
+      container.innerHTML = `
+        <div class="card">
+          <h3>${
+            isMaterialOnly
+              ? "Унших файл (PDF, Word гэх мэт) үүсгэх"
+              : "Хөтөлбөр / Гэрийн даалгавар / Бие даалт үүсгэх"
+          }</h3>
+          <form onsubmit="handleCreateTask(event)">
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Анги сонгох</label>
+                <select id="taskClass" required>
+                  ${classes.map((c) => `<option value="${c}">${c}</option>`).join("")}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Төрөл</label>
+                <select id="taskCategory" onchange="handleCategoryChange()">
+                  <option value="HOMEWORK" ${defaultCategory === "HOMEWORK" ? "selected" : ""}>Гэрийн даалгавар / Бие даалт</option>
+                  <option value="CURRICULUM" ${defaultCategory === "CURRICULUM" ? "selected" : ""}>Хөтөлбөр</option>
+                  <option value="MATERIAL" ${defaultCategory === "MATERIAL" ? "selected" : ""}>Унших файл (PDF, Word)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Гарчиг</label>
+                <input type="text" id="taskTitle" required placeholder="Жишээ: 3-р бүлгийн даалгавар" />
+              </div>
+              <div class="form-group">
+                <label>Шалгах / Дуусах огноо</label>
+                <input type="date" id="taskDueDate" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Тайлбар / Агуулга</label>
+              <textarea id="taskDesc" placeholder="Дэлгэрэнгүй заавар, тайлбар бичнэ..."></textarea>
+            </div>
+
+            <div id="checkMethodBlock" class="form-group ${isMaterialOnly ? "hidden" : ""}">
+              <label>Авах / Шалгах хэлбэр</label>
+              <div class="radio-row">
+                <label><input type="radio" name="checkMethod" value="IN_PERSON" checked onchange="toggleOnlineAttachment()" /> Биеэр авах</label>
+                <label><input type="radio" name="checkMethod" value="ONLINE" onchange="toggleOnlineAttachment()" /> Онлайнаар авах</label>
+              </div>
+
+              <div id="onlineAttachBox" class="attach-box hidden">
+                <label for="onlineFileInput">Онлайнаар авах даалгаварт файл хавсаргах (PDF, Word, зураг г.м)</label>
+                <input type="file" id="onlineFileInput" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.zip" />
+              </div>
+            </div>
+
+            <div id="materialFileBlock" class="form-group ${isMaterialOnly ? "" : "hidden"}">
+              <label for="materialFileInput">Унших файл сонгох (PDF, Word)</label>
+              <input type="file" id="materialFileInput" accept=".pdf,.doc,.docx" />
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-sm">Хадгалах & Илгээх</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function handleCategoryChange() {
+      const cat = document.getElementById("taskCategory").value;
+      const isMat = cat === "MATERIAL";
+      document.getElementById("checkMethodBlock").classList.toggle("hidden", isMat);
+      document.getElementById("materialFileBlock").classList.toggle("hidden", !isMat);
+      if (!isMat) toggleOnlineAttachment();
+    }
+
+    function toggleOnlineAttachment() {
+      const method = document.querySelector('input[name="checkMethod"]:checked')?.value;
+      const box = document.getElementById("onlineAttachBox");
+      if (box) {
+        box.classList.toggle("hidden", method !== "ONLINE");
+      }
+    }
+
+    async function handleCreateTask(e) {
+      e.preventDefault();
+      const teacher = getTeacherProfile(currentUser.id);
+      const targetClass = document.getElementById("taskClass").value;
+      const category = document.getElementById("taskCategory").value;
+      const title = document.getElementById("taskTitle").value.trim();
+      const dueDate = document.getElementById("taskDueDate").value;
+      const description = document.getElementById("taskDesc").value.trim();
+
+      let checkMethod = "IN_PERSON";
+      let fileObj = null;
+
+      if (category === "MATERIAL") {
+        fileObj = document.getElementById("materialFileInput")?.files?.[0] || null;
+      } else {
+        checkMethod = document.querySelector('input[name="checkMethod"]:checked')?.value || "IN_PERSON";
+        if (checkMethod === "ONLINE") {
+          fileObj = document.getElementById("onlineFileInput")?.files?.[0] || null;
+        }
+      }
+
+      try {
+        const uploaded = await uploadAttachmentFile(fileObj);
+        const today = new Date().toISOString().slice(0, 10);
+
+        const { error: insertErr } = await sbClient.from("items").insert({
+          id: Date.now(),
+          teacher_id: currentUser.id,
+          subject: teacher ? teacher.subject : "Хичээл",
+          target_class: targetClass,
+          category,
+          title,
+          description,
+          check_method: checkMethod,
+          attached_file_name: uploaded.fileName,
+          attached_file_size: uploaded.fileSize,
+          attached_file_url: uploaded.fileUrl,
+          created_at: today,
+          due_date: dueDate,
+          read_by_student_ids: []
+        });
+
+        if (insertErr) throw insertErr;
+
+        await loadData();
+        alert("Амжилттай хадгалагдлаа!");
+        currentNav = `class_${targetClass}`;
+        renderShell();
+      } catch (err) {
+        alert("Хадгалахад алдаа гарлаа: " + err.message);
+      }
+    }
+
+    function renderTeacherReport(container, teacher) {
+      const myItems = db.items.filter((i) => i.teacherId === currentUser.id);
+      container.innerHTML = `
+        <div class="card">
+          <h3>Хугацаат ажлын тайлан (${currentUser.fullName} — ${teacher ? teacher.subject : ""})</h3>
+          <p style="color:var(--muted); font-size:13px; margin-bottom:14px;">Нийт бүртгэсэн хөтөлбөр, даалгавар, материал: <strong>${myItems.length}</strong></p>
+          <button class="btn btn-success btn-sm" style="margin-bottom:16px;" onclick="exportReport()">Тайлан татах (JSON)</button>
+          ${myItems.length ? myItems.map(renderItemCard).join("") : "<p style='color:var(--muted)'>Тайланд орох бүртгэл алга.</p>"}
+        </div>
+      `;
+    }
+
+    function exportReport() {
+      const myItems = db.items.filter((i) => i.teacherId === currentUser.id);
+      const blob = new Blob([JSON.stringify(myItems, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `teacher_report_${currentUser.username}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderStudentSubjectView(container, student, subject) {
+      if (!student) {
+        container.innerHTML = `<div class="card"><p>Сурагчийн профайл бүртгэгдээгүй байна.</p></div>`;
+        return;
+      }
+      const items = db.items.filter(
+        (i) => i.targetClass === student.className && (!subject || i.subject === subject)
+      );
+      container.innerHTML = `
+        <div class="card">
+          <h3>${subject ? `${subject} хичээлийн материалууд` : "Бүх хичээлийн материал ба даалгавар"}</h3>
+          ${items.length ? items.map(renderItemCard).join("") : "<p style='color:var(--muted)'>Одоогоор оруулсан материал эсвэл даалгавар алга.</p>"}
+        </div>
+      `;
+    }
+
+    function renderItemCard(item) {
+      const catMap = { HOMEWORK: "Даалгавар", CURRICULUM: "Хөтөлбөр", MATERIAL: "Унших файл" };
+      const methodTag =
+        item.category !== "MATERIAL"
+          ? item.checkMethod === "ONLINE"
+            ? `<span class="tag tag-online">Онлайнаар авах</span>`
+            : `<span class="tag tag-person">Биеэр авах</span>`
+          : "";
+
+      const fileInfo = item.attachedFileName
+        ? `<div><strong>Файл:</strong> ${
+            item.attachedFileUrl
+              ? `<a href="${item.attachedFileUrl}" target="_blank" rel="noopener noreferrer">${item.attachedFileName}</a>`
+              : item.attachedFileName
+          } (${item.attachedFileSize || ""})</div>`
+        : "";
+
+      return `
+        <div class="task-item">
+          <div style="display:flex; justify-content:space-between; gap:10px; align-items:center;">
+            <strong>${item.title}</strong>
+            <div>
+              <span class="tag">${catMap[item.category] || item.category}</span>
+              ${methodTag}
+            </div>
+          </div>
+          ${item.description ? `<p style="margin-top:8px; font-size:14px;">${item.description}</p>` : ""}
+          ${fileInfo}
+          <div class="task-meta">
+            <span>Анги: <strong>${item.targetClass}</strong></span>
+            <span>Хичээл: <strong>${item.subject}</strong></span>
+            <span>Үүсгэсэн: ${item.createdAt}</span>
+            <span>Дуусах: <strong>${item.dueDate}</strong></span>
+          </div>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
