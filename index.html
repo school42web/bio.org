@@ -8,709 +8,716 @@
 </head>
 <style>
   :root {
-  --primary: #2563eb;
-  --primary-dark: #1d4ed8;
-  --bg: #f1f5f9;
-  --surface: #ffffff;
-  --text: #0f172a;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --danger: #ef4444;
-  --success: #10b981;
-  --warning: #f59e0b;
-  --sidebar-w: 250px;
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  font-family: "Segoe UI", Roboto, Arial, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.5;
-}
-
-/* Login View */
-.login-wrapper {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-
-.login-card {
-  background: var(--surface);
-  width: 100%;
-  max-width: 420px;
-  padding: 32px;
-  border-radius: 14px;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
-  border: 1px solid var(--border);
-}
-
-.login-card h1 {
-  font-size: 22px;
-  margin-bottom: 6px;
-}
-
-.login-card p.sub {
-  color: var(--muted);
-  font-size: 14px;
-  margin-bottom: 22px;
-}
-
-.form-group {
-  margin-bottom: 14px;
-}
-
-label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 5px;
-  color: #334155;
-}
-
-input[type="text"],
-input[type="password"],
-input[type="number"],
-input[type="date"],
-select,
-textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 14px;
-  background: #fff;
-  color: var(--text);
-}
-
-textarea {
-  min-height: 80px;
-  resize: vertical;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: 0.15s ease;
-}
-
-.btn-primary {
-  background: var(--primary);
-  color: #fff;
-  width: 100%;
-}
-
-.btn-primary:hover {
-  background: var(--primary-dark);
-}
-
-.btn-sm {
-  padding: 6px 12px;
-  font-size: 13px;
-  width: auto;
-}
-
-.btn-success {
-  background: var(--success);
-  color: #fff;
-}
-
-.btn-danger {
-  background: #fee2e2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-}
-
-.btn-danger:hover {
-  background: #ef4444;
-  color: #fff;
-  border-color: #ef4444;
-}
-
-.btn-outline {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text);
-}
-
-.btn-outline:hover {
-  background: #f8fafc;
-}
-
-/* App Layout */
-.app-shell {
-  display: none;
-  min-height: 100vh;
-}
-
-.app-shell.active {
-  display: flex;
-}
-
-.sidebar {
-  width: var(--sidebar-w);
-  background: #0f172a;
-  color: #f8fafc;
-  display: flex;
-  flex-direction: column;
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  overflow-y: auto;
-}
-
-.brand {
-  padding: 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  font-weight: 700;
-  font-size: 15px;
-}
-
-.brand span {
-  display: block;
-  font-size: 12px;
-  color: #94a3b8;
-  font-weight: 400;
-  margin-top: 2px;
-}
-
-.nav-section {
-  padding: 14px 12px 6px;
-  font-size: 11px;
-  text-transform: uppercase;
-  color: #94a3b8;
-  letter-spacing: 0.05em;
-}
-
-.nav-list {
-  list-style: none;
-  padding: 0 8px;
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 12px;
-  margin-bottom: 4px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  color: #cbd5e1;
-  transition: 0.15s;
-}
-
-.nav-item:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-}
-
-.nav-item.active {
-  background: var(--primary);
-  color: #fff;
-  font-weight: 600;
-}
-
-.badge-count {
-  background: var(--danger);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sidebar-footer {
-  margin-top: auto;
-  padding: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.main-content {
-  margin-left: var(--sidebar-w);
-  flex: 1;
-  padding: 24px 28px;
-}
-
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 22px;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.topbar h2 {
-  font-size: 22px;
-}
-
-.user-pill {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-  margin-bottom: 22px;
-}
-
-.stat-card {
-  background: var(--surface);
-  padding: 18px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-}
-
-.stat-card .num {
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--primary);
-  margin-top: 4px;
-}
-
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
-  margin-bottom: 20px;
-}
-
-.card h3 {
-  font-size: 16px;
-  margin-bottom: 14px;
-}
-
-.grid-2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 14px;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-
-th,
-td {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-}
-
-th {
-  background: #f8fafc;
-  font-weight: 600;
-  color: #334155;
-}
-
-.radio-row {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-  margin-top: 6px;
-}
-
-.radio-row label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 500;
-  margin-bottom: 0;
-  cursor: pointer;
-}
-
-.attach-box {
-  margin-top: 12px;
-  padding: 14px;
-  border: 1px dashed var(--primary);
-  background: #eff6ff;
-  border-radius: 8px;
-}
-
-.task-item {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 14px;
-  margin-bottom: 12px;
-  background: #fff;
-}
-
-.task-meta {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 6px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.tag {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  background: #e2e8f0;
-  color: #1e293b;
-}
-
-.tag-online {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.tag-person {
-  background: #fef3c7;
-  color: #b45309;
-}
-
-.error-msg {
-  color: var(--danger);
-  font-size: 13px;
-  margin-top: 8px;
-}
-
-.hidden {
-  display: none !important;
-}
-
-/* ===== BIO MONGOL STYLE REFRESH ===== */
-:root {
-  --primary: #07845f;
-  --primary-dark: #056b4d;
-  --bg: #f7f9fc;
-  --surface: #ffffff;
-  --text: #172338;
-  --muted: #718096;
-  --border: #e8edf2;
-  --danger: #e65353;
-  --success: #07966b;
-  --warning: #e9a23b;
-  --sidebar-w: 280px;
-}
-html { scroll-behavior: smooth; }
-body {
-  background: #f7f9fc;
-  color: #172338;
-  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
-}
-.app-shell.active { min-height: 100vh; }
-.sidebar {
-  width: var(--sidebar-w);
-  background: #fff;
-  color: #344256;
-  border-right: 1px solid #e9eef3;
-  box-shadow: 3px 0 18px rgba(21, 43, 68, .025);
-  z-index: 20;
-}
-.brand {
-  position: relative;
-  min-height: 84px;
-  padding: 22px 18px 18px 76px;
-  border-bottom: 1px solid #edf1f5;
-  color: #15243a;
-  font-size: 16px;
-  line-height: 1.25;
-}
-.brand::before {
-  content: "⚕";
-  position: absolute;
-  left: 20px;
-  top: 19px;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  color: #fff;
-  background: #07845f;
-  font-size: 25px;
-  font-weight: 700;
-}
-.brand span {
-  color: #07845f;
-  font-size: 12px;
-  margin-top: 5px;
-}
-.nav-section {
-  padding: 22px 22px 9px;
-  color: #9aa8b8;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .08em;
-}
-.nav-list { padding: 0 12px; }
-.nav-item {
-  justify-content: flex-start;
-  gap: 11px;
-  min-height: 46px;
-  margin: 3px 0;
-  padding: 11px 14px;
-  border-radius: 12px;
-  color: #536276;
-  font-size: 14px;
-  font-weight: 600;
-  transition: background .18s ease, color .18s ease, transform .18s ease;
-}
-.nav-item::before {
-  content: "◈";
-  color: #738398;
-  font-size: 15px;
-  width: 18px;
-  text-align: center;
-}
-.nav-item:hover {
-  color: #087d5c;
-  background: #effaf5;
-}
-.nav-item.active {
-  color: #fff;
-  background: #07845f;
-  box-shadow: 0 5px 12px rgba(7,132,95,.16);
-}
-.nav-item.active::before { color: #fff; }
-.sidebar-footer {
-  padding: 16px 18px;
-  border-top: 1px solid #edf1f5;
-}
-.sidebar-footer .btn {
-  color: #07845f !important;
-  border-color: #dcefe7 !important;
-  background: #f1fbf6;
-}
-.main-content {
-  min-width: 0;
-  margin-left: var(--sidebar-w);
-  padding: 26px 30px 40px;
-}
-.topbar {
-  position: relative;
-  min-height: 54px;
-  margin: -26px -30px 28px;
-  padding: 12px 30px;
-  background: rgba(255,255,255,.96);
-  border-bottom: 1px solid #edf1f5;
-}
-.topbar h2 {
-  color: #172338;
-  font-size: 21px;
-  font-weight: 800;
-}
-.user-pill {
-  color: #087d5c;
-  background: #effaf5;
-  border: 1px solid #d5f1e4;
-  padding: 8px 15px;
-  border-radius: 999px;
-  font-weight: 700;
-}
-#viewContainer { max-width: 1600px; margin: 0 auto; }
-.stats-grid {
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  margin-bottom: 22px;
-}
-.stat-card {
-  position: relative;
-  min-height: 112px;
-  padding: 22px 22px 20px 82px;
-  border: 1px solid #e9eef2;
-  border-radius: 19px;
-  box-shadow: 0 2px 5px rgba(22,42,66,.025);
-  color: #6f7d8e;
-  font-size: 13px;
-  font-weight: 600;
-}
-.stat-card::before {
-  content: "▦";
-  position: absolute;
-  left: 20px;
-  top: 25px;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
-  background: #eafaf2;
-  color: #07966b;
-  font-size: 23px;
-}
-.stat-card .num {
-  margin-top: 1px;
-  color: #172338;
-  font-size: 29px;
-  line-height: 1.2;
-  font-weight: 800;
-}
-.card {
-  padding: 23px;
-  margin-bottom: 20px;
-  border: 1px solid #e8edf2;
-  border-radius: 19px;
-  box-shadow: 0 2px 8px rgba(22,42,66,.025);
-}
-.card h3 {
-  color: #172338;
-  font-size: 17px;
-  font-weight: 800;
-  margin-bottom: 17px;
-}
-.btn {
-  min-height: 39px;
-  border-radius: 11px;
-  font-weight: 700;
-  transition: .18s ease;
-}
-.btn-primary, .btn-success {
-  background: #07845f;
-  color: #fff;
-  box-shadow: 0 4px 10px rgba(7,132,95,.12);
-}
-.btn-primary:hover, .btn-success:hover {
-  background: #056b4d;
-  transform: translateY(-1px);
-}
-.btn-outline {
-  background: #fff;
-  border: 1px solid #e3eaf0;
-  color: #344256;
-}
-input[type="text"], input[type="password"], input[type="number"],
-input[type="date"], select, textarea {
-  min-height: 43px;
-  border: 1px solid #e2e9ef;
-  border-radius: 11px;
-  background: #fbfcfd;
-  outline: none;
-}
-input:focus, select:focus, textarea:focus {
-  border-color: #73c9a7;
-  box-shadow: 0 0 0 3px rgba(7,132,95,.09);
-}
-table { border: 1px solid #edf1f5; border-radius: 12px; overflow: hidden; }
-th { background: #f4f8f6; color: #4e5e70; }
-.task-item {
-  padding: 18px;
-  border-radius: 15px;
-  border-color: #e8edf2;
-  box-shadow: 0 2px 7px rgba(22,42,66,.025);
-}
-.tag { border-radius: 999px; padding: 4px 10px; }
-.tag-online { background: #e5f8ef; color: #087d5c; }
-.attach-box { border-color: #9dd9bf; background: #f2fbf6; }
-.login-wrapper {
-  background: radial-gradient(circle at 20% 15%, #e5f8ef 0, transparent 35%), #f7f9fc;
-}
-.login-card {
-  border-radius: 22px;
-  border: 1px solid #e8edf2;
-  box-shadow: 0 18px 55px rgba(22,42,66,.09);
-}
-.login-card h1 { color: #172338; font-size: 25px; font-weight: 800; }
-.login-card .btn-primary { min-height: 46px; }
-
-/* Responsive layout */
-@media (max-width: 1100px) {
-  :root { --sidebar-w: 245px; }
-  .main-content { padding-left: 22px; padding-right: 22px; }
-  .topbar { margin-left: -22px; margin-right: -22px; padding-left: 22px; padding-right: 22px; }
-}
-@media (max-width: 768px) {
-  .app-shell.active { display: flex; flex-direction: column; }
-  .sidebar {
-    position: relative;
-    width: 100%;
-    max-height: none;
-    bottom: auto;
-    border-right: 0;
-    border-bottom: 1px solid #e9eef3;
+    --primary: #07845f;
+    --primary-dark: #056b4d;
+    --primary-soft: #effaf5;
+    --bg: #f7f9fc;
+    --surface: #ffffff;
+    --text: #172338;
+    --muted: #64748b;
+    --border: #e6ecf2;
+    --danger: #e65353;
+    --success: #07966b;
+    --warning: #e9a23b;
+    --sidebar-w: 280px;
   }
-  .brand { min-height: 72px; padding-top: 18px; padding-bottom: 14px; }
-  .nav-section { padding: 12px 16px 7px; }
-  .nav-list {
-    display: flex;
-    gap: 7px;
-    overflow-x: auto;
-    padding: 0 12px 12px;
-    scrollbar-width: thin;
-  }
-  .nav-item {
-    flex: 0 0 auto;
-    min-height: 40px;
+
+  * {
+    box-sizing: border-box;
     margin: 0;
-    white-space: nowrap;
-    padding: 9px 12px;
+    padding: 0;
   }
-  .nav-item::before { display: none; }
-  .sidebar-footer { padding: 10px 14px; }
-  .sidebar-footer .btn { width: auto !important; }
-  .main-content { margin-left: 0; padding: 18px 14px 28px; }
-  .topbar {
-    margin: -18px -14px 20px;
-    padding: 12px 14px;
-    min-height: 58px;
-  }
-  .topbar h2 { font-size: 18px; }
-  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .stat-card { min-height: 100px; padding: 16px 12px 14px 62px; border-radius: 15px; }
-  .stat-card::before { left: 12px; top: 20px; width: 40px; height: 40px; }
-  .stat-card .num { font-size: 24px; }
-  .card { padding: 16px; border-radius: 15px; }
-  .grid-2 { grid-template-columns: 1fr; }
-  table { display: block; overflow-x: auto; white-space: nowrap; }
-}
-@media (max-width: 480px) {
-  .stats-grid { grid-template-columns: 1fr; }
-  .topbar { align-items: flex-start; flex-direction: column; }
-  .topbar h2 { font-size: 17px; }
-  .user-pill { font-size: 12px; }
-  .card { padding: 13px; }
-  .btn { max-width: 100%; }
-  .radio-row { flex-wrap: wrap; gap: 10px; }
-}
 
-/* Online assignment submission and teacher review */
-.submission-panel { margin-top:14px; padding:15px; border:1px solid #d8eee4; border-radius:14px; background:#f4fbf7; display:grid; gap:9px; }
-.submission-panel strong { color:#087d5c; }
-.submission-panel label { margin:3px 0 -5px; }
-.submission-panel textarea, .submission-panel input[type=file] { width:100%; }
-.submission-panel p { margin:0; color:#536276; font-size:13px; }
-.teacher-feedback { padding:9px 11px; border-radius:9px; background:#e8f7ef; }
-.grade-form { margin-top:12px; }
-.grade-form .form-group { margin-bottom:10px; }
-.item-header-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 14.5px;
+  }
+
+  /* Login View */
+  .login-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 20px;
+    background: radial-gradient(circle at 20% 15%, #e5f8ef 0, transparent 38%), var(--bg);
+  }
+
+  .login-card {
+    background: var(--surface);
+    width: 100%;
+    max-width: 430px;
+    padding: 36px 34px;
+    border-radius: 22px;
+    box-shadow: 0 18px 55px rgba(22, 42, 66, 0.08);
+    border: 1px solid var(--border);
+  }
+
+  .login-card h1 {
+    font-size: 25px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .login-card p.sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  .form-group {
+    margin-bottom: 18px;
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 7px;
+    color: #334155;
+  }
+
+  input[type="text"],
+  input[type="password"],
+  input[type="number"],
+  input[type="date"],
+  select,
+  textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #dfe7ee;
+    border-radius: 12px;
+    font-size: 14px;
+    background: #fbfcfd;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: #73c9a7;
+    box-shadow: 0 0 0 3px rgba(7, 132, 95, 0.1);
+    background: #ffffff;
+  }
+
+  textarea {
+    min-height: 92px;
+    resize: vertical;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 9px 16px;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.18s ease;
+  }
+
+  .btn-primary,
+  .btn-success {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(7, 132, 95, 0.12);
+  }
+
+  .btn-primary {
+    width: 100%;
+  }
+
+  .btn-primary:hover,
+  .btn-success:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+  }
+
+  .btn-sm {
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 13px;
+    width: auto;
+  }
+
+  .btn-danger {
+    background: #fef2f2;
+    color: #c23636;
+    border: 1px solid #fad4d4;
+    box-shadow: none;
+  }
+
+  .btn-danger:hover {
+    background: var(--danger);
+    color: #fff;
+    border-color: var(--danger);
+  }
+
+  .btn-icon-delete {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: 11px;
+    font-size: 15px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .btn-outline {
+    background: #fff;
+    border: 1px solid #e2e9ef;
+    color: #344256;
+  }
+
+  .btn-outline:hover {
+    background: #f8fafc;
+  }
+
+  /* App Layout */
+  .app-shell {
+    display: none;
+    min-height: 100vh;
+  }
+
+  .app-shell.active {
+    display: flex;
+  }
+
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--surface);
+    color: #344256;
+    border-right: 1px solid #e9eef3;
+    box-shadow: 3px 0 18px rgba(21, 43, 68, 0.025);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    overflow-y: auto;
+    z-index: 20;
+  }
+
+  .brand {
+    position: relative;
+    min-height: 86px;
+    padding: 22px 18px 18px 76px;
+    border-bottom: 1px solid #edf1f5;
+    color: #15243a;
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1.3;
+  }
+
+  .brand::before {
+    content: "🧬";
+    position: absolute;
+    left: 20px;
+    top: 20px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    color: #fff;
+    background: var(--primary);
+    font-size: 24px;
+  }
+
+  .brand span {
+    display: block;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 5px;
+  }
+
+  .nav-section {
+    padding: 22px 22px 10px;
+    color: #9aa8b8;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .nav-list {
+    list-style: none;
+    padding: 0 12px 6px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 11px;
+    min-height: 46px;
+    margin: 4px 0;
+    padding: 11px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: #536276;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+  }
+
+  .nav-item::before {
+    content: "◈";
+    color: #738398;
+    font-size: 15px;
+    width: 18px;
+    text-align: center;
+  }
+
+  .nav-item:hover {
+    color: #087d5c;
+    background: var(--primary-soft);
+  }
+
+  .nav-item.active {
+    color: #fff;
+    background: var(--primary);
+    box-shadow: 0 5px 12px rgba(7, 132, 95, 0.16);
+  }
+
+  .nav-item.active::before {
+    color: #fff;
+  }
+
+  .badge-count {
+    margin-left: auto;
+    background: var(--danger);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 21px;
+    height: 21px;
+    padding: 0 6px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px 18px;
+    border-top: 1px solid #edf1f5;
+  }
+
+  .sidebar-footer .btn {
+    color: var(--primary) !important;
+    border-color: #dcefe7 !important;
+    background: #f1fbf6;
+  }
+
+  .main-content {
+    min-width: 0;
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    padding: 28px 34px 46px;
+  }
+
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 60px;
+    margin: -28px -34px 30px;
+    padding: 14px 34px;
+    background: rgba(255, 255, 255, 0.96);
+    border-bottom: 1px solid #edf1f5;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .topbar h2 {
+    color: var(--text);
+    font-size: 21px;
+    font-weight: 800;
+  }
+
+  .user-pill {
+    color: #087d5c;
+    background: var(--primary-soft);
+    border: 1px solid #d5f1e4;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  #viewContainer {
+    max-width: 1560px;
+    margin: 0 auto;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    position: relative;
+    min-height: 114px;
+    padding: 22px 24px 20px 84px;
+    background: var(--surface);
+    border: 1px solid #e9eef2;
+    border-radius: 19px;
+    box-shadow: 0 2px 6px rgba(22, 42, 66, 0.025);
+    color: #6f7d8e;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  .stat-card::before {
+    content: "▦";
+    position: absolute;
+    left: 20px;
+    top: 26px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 15px;
+    background: #eafaf2;
+    color: var(--success);
+    font-size: 23px;
+  }
+
+  .stat-card .num {
+    margin-top: 2px;
+    color: var(--text);
+    font-size: 30px;
+    line-height: 1.2;
+    font-weight: 800;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 19px;
+    padding: 26px 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(22, 42, 66, 0.025);
+  }
+
+  .card h3 {
+    color: var(--text);
+    font-size: 17.5px;
+    font-weight: 800;
+    margin-bottom: 18px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 18px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    border: 1px solid #edf1f5;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  th,
+  td {
+    padding: 13px 15px;
+    border-bottom: 1px solid #edf1f5;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  th {
+    background: #f4f8f6;
+    font-weight: 700;
+    color: #4e5e70;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .radio-row {
+    display: flex;
+    gap: 22px;
+    align-items: center;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+
+  .radio-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 500;
+    margin-bottom: 0;
+    cursor: pointer;
+  }
+
+  .attach-box {
+    margin-top: 14px;
+    padding: 16px 18px;
+    border: 1px dashed #9dd9bf;
+    background: #f2fbf6;
+    border-radius: 13px;
+  }
+
+  .task-item {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    background: #fff;
+    box-shadow: 0 2px 7px rgba(22, 42, 66, 0.025);
+  }
+
+  .task-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .task-meta {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #f1f5f9;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: #eef2f6;
+    color: #334155;
+  }
+
+  .tag-online {
+    background: #e5f8ef;
+    color: #087d5c;
+  }
+
+  .tag-person {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  .item-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .submission-panel {
+    margin-top: 16px;
+    padding: 18px 20px;
+    border: 1px solid #d8eee4;
+    border-radius: 15px;
+    background: #f4fbf7;
+    display: grid;
+    gap: 11px;
+  }
+
+  .submission-panel strong {
+    color: #087d5c;
+  }
+
+  .submission-panel label {
+    margin: 4px 0 -4px;
+  }
+
+  .submission-panel textarea,
+  .submission-panel input[type="file"] {
+    width: 100%;
+  }
+
+  .submission-panel p {
+    margin: 0;
+    color: #536276;
+    font-size: 13.5px;
+  }
+
+  .teacher-feedback {
+    padding: 10px 13px;
+    border-radius: 10px;
+    background: #e8f7ef;
+    color: #172338;
+  }
+
+  .grade-form {
+    margin-top: 14px;
+  }
+
+  .grade-form .form-group {
+    margin-bottom: 12px;
+  }
+
+  .error-msg {
+    color: var(--danger);
+    font-size: 13px;
+    margin-top: 10px;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* Responsive layout */
+  @media (max-width: 1100px) {
+    :root {
+      --sidebar-w: 245px;
+    }
+    .main-content {
+      padding: 24px 24px 40px;
+    }
+    .topbar {
+      margin: -24px -24px 24px;
+      padding: 12px 24px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .app-shell.active {
+      display: flex;
+      flex-direction: column;
+    }
+    .sidebar {
+      position: relative;
+      width: 100%;
+      max-height: none;
+      bottom: auto;
+      border-right: 0;
+      border-bottom: 1px solid #e9eef3;
+    }
+    .brand {
+      min-height: 74px;
+      padding-top: 18px;
+      padding-bottom: 14px;
+    }
+    .nav-section {
+      padding: 12px 16px 7px;
+    }
+    .nav-list {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 0 12px 12px;
+      scrollbar-width: thin;
+    }
+    .nav-item {
+      flex: 0 0 auto;
+      min-height: 40px;
+      margin: 0;
+      white-space: nowrap;
+      padding: 9px 13px;
+    }
+    .nav-item::before {
+      display: none;
+    }
+    .sidebar-footer {
+      padding: 12px 14px;
+    }
+    .sidebar-footer .btn {
+      width: auto !important;
+    }
+    .main-content {
+      margin-left: 0;
+      padding: 18px 16px 32px;
+    }
+    .topbar {
+      margin: -18px -16px 20px;
+      padding: 12px 16px;
+      min-height: 58px;
+    }
+    .topbar h2 {
+      font-size: 18px;
+    }
+    .stats-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .stat-card {
+      min-height: 102px;
+      padding: 16px 14px 14px 64px;
+      border-radius: 16px;
+    }
+    .stat-card::before {
+      left: 14px;
+      top: 20px;
+      width: 40px;
+      height: 40px;
+    }
+    .stat-card .num {
+      font-size: 24px;
+    }
+    .card {
+      padding: 18px 16px;
+      border-radius: 16px;
+    }
+    .task-item {
+      padding: 16px;
+    }
+    .grid-2 {
+      grid-template-columns: 1fr;
+    }
+    table {
+      display: block;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+    .topbar {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .topbar h2 {
+      font-size: 17px;
+    }
+    .user-pill {
+      font-size: 12px;
+    }
+    .card {
+      padding: 15px 14px;
+    }
+    .btn {
+      max-width: 100%;
+    }
+  }
 </style>
 <body>
 
@@ -746,7 +753,7 @@ th { background: #f4f8f6; color: #4e5e70; }
       <div id="sidebarMenuContainer"></div>
 
       <div class="sidebar-footer">
-        <button type="button" class="btn btn-outline btn-sm" style="width:100%; color:#fff; border-color:rgba(255,255,255,0.2);" onclick="logout()">Гарах</button>
+        <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="logout()">Гарах</button>
       </div>
     </aside>
 
@@ -764,6 +771,7 @@ th { background: #f4f8f6; color: #4e5e70; }
     const SUPABASE_URL = "https://jboawvoachrtjibktrps.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_aQKcy_tHv94Xwm_AkM9Vjw_1XwWOvz7";
     const STORAGE_BUCKET = "school-files";
+    const DELETE_LOGO = "🗑️";
 
     const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -965,7 +973,7 @@ th { background: #f4f8f6; color: #4e5e70; }
         html += `<div class="nav-section">Хичээл ордог ангиуд</div><ul class="nav-list">`;
         classes.forEach((cls) => {
           const key = `class_${cls}`;
-          html += `<li class="nav-item ${currentNav === key ? "active" : ""}" onclick="setNav('${key}')">${cls} анги</li>`;
+          html += `<li class="nav-item ${currentNav === key ? "active" : ""}" onclick="setNav('${key}')">${escapeHtml(cls)} анги</li>`;
         });
         html += `</ul>`;
         html += `
@@ -981,7 +989,7 @@ th { background: #f4f8f6; color: #4e5e70; }
         const classItems = db.items.filter((i) => i.targetClass === st.className);
         const subjects = [...new Set(classItems.map((i) => i.subject))];
 
-        html += `<div class="nav-section">Миний хичээлүүд (${st.className})</div><ul class="nav-list">`;
+        html += `<div class="nav-section">Миний хичээлүүд (${escapeHtml(st.className)})</div><ul class="nav-list">`;
         subjects.forEach((subj) => {
           const unreadCount = classItems.filter(
             (i) => i.subject === subj && !i.readByStudentIds.includes(currentUser.id)
@@ -989,7 +997,7 @@ th { background: #f4f8f6; color: #4e5e70; }
           const key = `subj_${encodeURIComponent(subj)}`;
           html += `
             <li class="nav-item ${currentNav === key ? "active" : ""}" onclick="setNav('${key}')">
-              <span>${subj}</span>
+              <span>${escapeHtml(subj)}</span>
               ${unreadCount > 0 ? `<span class="badge-count">${unreadCount}</span>` : ""}
             </li>
           `;
@@ -1285,7 +1293,7 @@ th { background: #f4f8f6; color: #4e5e70; }
               <td>${t.experienceYears} жил</td>
               <td>${escapeHtml(t.degree)}</td>
               <td>
-                <button type="button" class="btn btn-danger btn-sm" onclick="deleteRegisteredUser(${t.userId}, '${escapeAttr(u.fullName || "Багш")}')">Устгах</button>
+                <button type="button" class="btn btn-danger btn-icon-delete" title="Устгах" aria-label="Устгах" onclick="deleteRegisteredUser(${t.userId}, '${escapeAttr(u.fullName || "Багш")}')">${DELETE_LOGO}</button>
               </td>
             </tr>
           `;
@@ -1305,7 +1313,7 @@ th { background: #f4f8f6; color: #4e5e70; }
                 <th>Ордог ангиуд</th>
                 <th>Ажилласан жил</th>
                 <th>Зэрэг</th>
-                <th>Үйлдэл</th>
+                <th>Устгах</th>
               </tr>
             </thead>
             <tbody>${rows || "<tr><td colspan='8'>Мэдээлэл алга</td></tr>"}</tbody>
@@ -1325,7 +1333,7 @@ th { background: #f4f8f6; color: #4e5e70; }
               <td>${escapeHtml(u.fullName || "")}</td>
               <td>${escapeHtml(u.username || "")}</td>
               <td>
-                <button type="button" class="btn btn-danger btn-sm" onclick="deleteRegisteredUser(${s.userId}, '${escapeAttr(u.fullName || "Сурагч")}')">Устгах</button>
+                <button type="button" class="btn btn-danger btn-icon-delete" title="Устгах" aria-label="Устгах" onclick="deleteRegisteredUser(${s.userId}, '${escapeAttr(u.fullName || "Сурагч")}')">${DELETE_LOGO}</button>
               </td>
             </tr>
           `;
@@ -1341,7 +1349,7 @@ th { background: #f4f8f6; color: #4e5e70; }
                 <th>Анги</th>
                 <th>Сурагчийн нэр</th>
                 <th>Нэвтрэх нэр</th>
-                <th>Үйлдэл</th>
+                <th>Устгах</th>
               </tr>
             </thead>
             <tbody>${rows || "<tr><td colspan='4'>Мэдээлэл алга</td></tr>"}</tbody>
@@ -1369,7 +1377,7 @@ th { background: #f4f8f6; color: #4e5e70; }
           <h3>${escapeHtml(className)} ангийн сурагчид (${classStudents.length})</h3>
           ${
             classStudents.length
-              ? `<ul style="padding-left:20px;">${classStudents.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>`
+              ? `<ul style="padding-left:22px; display:grid; gap:6px;">${classStudents.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>`
               : "<p style='color:var(--muted)'>Энэ ангид сурагч бүртгэгдээгүй байна.</p>"
           }
         </div>
@@ -1554,10 +1562,10 @@ th { background: #f4f8f6; color: #4e5e70; }
       container.innerHTML = `
         <div class="card">
           <h3>Хугацаат ажлын тайлан (${escapeHtml(currentUser.fullName)} — ${escapeHtml(teacher ? teacher.subject : "")})</h3>
-          <p style="color:var(--muted); font-size:13px; margin-bottom:14px;">Нийт бүртгэсэн хөтөлбөр, даалгавар, материал: <strong>${myItems.length}</strong></p>
-          <button class="btn btn-success btn-sm" style="margin-bottom:16px;" onclick="exportReport()">Тайлан татах (JSON)</button>
+          <p style="color:var(--muted); font-size:13.5px; margin-bottom:16px;">Нийт бүртгэсэн хөтөлбөр, даалгавар, материал: <strong>${myItems.length}</strong></p>
+          <button class="btn btn-success btn-sm" style="margin-bottom:18px;" onclick="exportReport()">Тайлан татах (JSON)</button>
           ${myItems.length ? myItems.map(renderItemCard).join("") : "<p style='color:var(--muted)'>Тайланд орох бүртгэл алга.</p>"}
-          <hr style="margin:22px 0;border:0;border-top:1px solid var(--border)">
+          <hr style="margin:26px 0;border:0;border-top:1px solid var(--border)">
           <h3>Сурагчдаас ирсэн даалгавар</h3>
           ${db.submissions.filter(x => myItems.some(i => i.id === x.itemId)).map(renderTeacherSubmission).join("") || "<p style='color:var(--muted)'>Одоогоор сурагчдаас даалгавар ирээгүй байна.</p>"}
         </div>
@@ -1567,11 +1575,11 @@ th { background: #f4f8f6; color: #4e5e70; }
     function renderTeacherSubmission(sub) {
       const item = db.items.find(i => i.id === sub.itemId);
       const user = db.users.find(u => u.id === sub.studentId);
-      return `<div class="task-item" style="margin:12px 0">
+      return `<div class="task-item" style="margin:14px 0">
         <strong>${escapeHtml(item?.title || "Даалгавар")}</strong>
         <div class="task-meta"><span>Сурагч: <b>${escapeHtml(user?.fullName || user?.username || sub.studentId)}</b></span><span>Илгээсэн: ${escapeHtml(sub.createdAt || "")}</span><span>Төлөв: <b>${sub.status === "GRADED" ? "Үнэлэгдсэн" : "Шалгаж байгаа"}</b></span></div>
-        ${sub.answerText ? `<p style="margin:8px 0">${escapeHtml(sub.answerText)}</p>` : ""}
-        ${sub.fileUrl ? `<p><a href="${sub.fileUrl}" target="_blank" rel="noopener">📎 ${escapeHtml(sub.fileName || "Илгээсэн файл")}</a></p>` : ""}
+        ${sub.answerText ? `<p style="margin:10px 0">${escapeHtml(sub.answerText)}</p>` : ""}
+        ${sub.fileUrl ? `<p style="margin:6px 0"><a href="${sub.fileUrl}" target="_blank" rel="noopener">📎 ${escapeHtml(sub.fileName || "Илгээсэн файл")}</a></p>` : ""}
         <form onsubmit="gradeSubmission(event, ${sub.id})" class="grade-form">
           <div class="grid-2"><div class="form-group"><label>Оноо</label><input type="number" min="0" max="100" id="score_${sub.id}" value="${sub.score ?? ""}" placeholder="0–100" required></div><div class="form-group"><label>Багшийн тайлбар</label><input type="text" id="feedback_${sub.id}" value="${escapeAttr(sub.feedback)}" placeholder="Зөвлөгөө, засвар"></div></div>
           <button class="btn btn-primary btn-sm" type="submit">Үнэлгээ хадгалах</button>
@@ -1579,8 +1587,19 @@ th { background: #f4f8f6; color: #4e5e70; }
       </div>`;
     }
 
-    function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-    function escapeAttr(value) { return escapeHtml(value); }
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value);
+    }
 
     async function gradeSubmission(e, id) {
       e.preventDefault();
@@ -1588,7 +1607,9 @@ th { background: #f4f8f6; color: #4e5e70; }
       const feedback = document.getElementById(`feedback_${id}`).value.trim();
       const { error } = await sbClient.from("submissions").update({ score, feedback, status: "GRADED" }).eq("id", id);
       if (error) return alert("Үнэлгээ хадгалахад алдаа: " + error.message);
-      await loadData(); renderShell(); alert("Үнэлгээ хадгалагдлаа.");
+      await loadData();
+      renderShell();
+      alert("Үнэлгээ хадгалагдлаа.");
     }
 
     function exportReport() {
@@ -1625,9 +1646,9 @@ th { background: #f4f8f6; color: #4e5e70; }
       const sub = db.submissions.find(x => x.itemId === item.id && x.studentId === currentUser.id);
       if (sub) {
         return `<div class="submission-panel">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
             <strong>Миний илгээсэн даалгавар</strong>
-            <button type="button" class="btn btn-danger btn-sm" onclick="deleteStudentSubmission(${sub.id})">Илгээсэн даалгавар устгах</button>
+            <button type="button" class="btn btn-danger btn-icon-delete" title="Илгээсэн даалгавар устгах" aria-label="Илгээсэн даалгавар устгах" onclick="deleteStudentSubmission(${sub.id})">${DELETE_LOGO}</button>
           </div>
           <p>Төлөв: <b>${sub.status === "GRADED" ? "Үнэлэгдсэн" : "Багш шалгаж байна"}</b>${sub.score !== null && sub.score !== undefined ? ` · Оноо: <b>${sub.score}/100</b>` : ""}</p>
           ${sub.answerText ? `<p>${escapeHtml(sub.answerText)}</p>` : ""}
@@ -1683,13 +1704,22 @@ th { background: #f4f8f6; color: #4e5e70; }
       try {
         const uploaded = await uploadAttachmentFile(fileObj);
         const { error } = await sbClient.from("submissions").insert({
-          id: Date.now(), item_id: itemId, student_id: currentUser.id,
-          answer_text: answerText, file_name: uploaded.fileName, file_url: uploaded.fileUrl,
-          status: "SUBMITTED", created_at: new Date().toISOString()
+          id: Date.now(),
+          item_id: itemId,
+          student_id: currentUser.id,
+          answer_text: answerText,
+          file_name: uploaded.fileName,
+          file_url: uploaded.fileUrl,
+          status: "SUBMITTED",
+          created_at: new Date().toISOString()
         });
         if (error) throw error;
-        await loadData(); renderShell(); alert("Даалгавар амжилттай илгээгдлээ.");
-      } catch (err) { alert("Илгээхэд алдаа гарлаа: " + err.message); }
+        await loadData();
+        renderShell();
+        alert("Даалгавар амжилттай илгээгдлээ.");
+      } catch (err) {
+        alert("Илгээхэд алдаа гарлаа: " + err.message);
+      }
     }
 
     function renderItemCard(item) {
@@ -1702,7 +1732,7 @@ th { background: #f4f8f6; color: #4e5e70; }
           : "";
 
       const fileInfo = item.attachedFileName
-        ? `<div><strong>Файл:</strong> ${
+        ? `<div style="margin-top:10px;"><strong>Файл:</strong> ${
             item.attachedFileUrl
               ? `<a href="${item.attachedFileUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.attachedFileName)}</a>`
               : escapeHtml(item.attachedFileName)
@@ -1713,15 +1743,15 @@ th { background: #f4f8f6; color: #4e5e70; }
 
       return `
         <div class="task-item">
-          <div style="display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap;">
-            <strong>${escapeHtml(item.title)}</strong>
+          <div style="display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap;">
+            <strong style="font-size:15.5px;">${escapeHtml(item.title)}</strong>
             <div class="item-header-actions">
               <span class="tag">${catMap[item.category] || escapeHtml(item.category)}</span>
               ${methodTag}
-              ${canDeleteItem ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteTeacherItem(${item.id})">Устгах</button>` : ""}
+              ${canDeleteItem ? `<button type="button" class="btn btn-danger btn-icon-delete" title="Устгах" aria-label="Устгах" onclick="deleteTeacherItem(${item.id})">${DELETE_LOGO}</button>` : ""}
             </div>
           </div>
-          ${item.description ? `<p style="margin-top:8px; font-size:14px;">${escapeHtml(item.description)}</p>` : ""}
+          ${item.description ? `<p style="margin-top:10px; font-size:14px; color:#334155;">${escapeHtml(item.description)}</p>` : ""}
           ${fileInfo}
           ${item.category === "HOMEWORK" && item.checkMethod === "ONLINE" ? renderStudentSubmissionBox(item) : ""}
           <div class="task-meta">
@@ -1736,3 +1766,4 @@ th { background: #f4f8f6; color: #4e5e70; }
   </script>
 </body>
 </html>
+```[cite: 1]
